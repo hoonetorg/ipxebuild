@@ -1,0 +1,34 @@
+#!/bin/bash
+PATH_SCRIPT="$(OLDPWD="`pwd`";cd "`dirname "$0"`";echo "`pwd`";cd "$OLDPWD")"
+echo "PATH_SCRIPT: \"$PATH_SCRIPT\""
+
+NAME_APP="`echo "${PATH_SCRIPT}"| awk -F '/' '{print $(NF)}'`"
+echo "NAME_APP: \"$NAME_APP\""
+
+PROJECT="$1"
+[ -z "$PROJECT" ] && export PROJECT="default"
+
+podman rm -if ipxebuild-running-${PROJECT}
+
+echo "starting new ipxebuild-running-${PROJECT}"
+
+if [ -z "$IPXE_CFG_DIR" ]; then
+    if [ "$PROJECT" == "default" ]; then
+      export IPXE_CFG_DIR=${PATH_SCRIPT}/cfg_orig
+    else
+      export IPXE_CFG_DIR=/srv/containers/prj/${PROJECT}/${NAME_APP}/cfg
+    fi  
+fi
+
+echo "IPXE_CFG_DIR: \"${IPXE_CFG_DIR}\""
+
+[ -z "$IPXE_OUT_DIR" ] && export IPXE_OUT_DIR=/srv/containers/prj/${PROJECT}/${NAME_APP}/data
+mkdir -p $IPXE_OUT_DIR
+[ -d "$IPXE_OUT_DIR" ] || exit 1
+
+podman run \
+    --rm \
+    --name ipxebuild-running-${PROJECT} \
+    --volume $IPXE_CFG_DIR:/cfg \
+    --volume $IPXE_OUT_DIR:/out \
+    ipxebuild:latest

@@ -1,0 +1,42 @@
+#!/bin/bash
+test -f /cfg/ipxebuild.conf &&  . /cfg/ipxebuild.conf
+
+function ipxe_clone {
+  echo "## Cloning"
+  git clone https://git.ipxe.org/ipxe.git /ipxe
+}
+
+function ipxe_patch {
+  echo "## Patching"
+  cd /ipxe
+  for PATCHFILE in /cfg/*.patch; do 
+    patch -p0 < $PATCHFILE
+  done
+}
+
+function ipxe_build {
+  echo "## Building"
+  cd /ipxe/src
+  echo "make $IPXE_BUILD_OPTS"
+  make $IPXE_BUILD_OPTS 
+  cp  bin/ipxe.dsk bin/ipxe.lkrn bin/ipxe.iso \
+      bin/ipxe.usb bin/ipxe.pxe bin/undionly.kpxe /out
+  
+  cd /ipxe/src
+  echo "make $IPXE_BUILD_OPTS bin-i386-efi/ipxe.efi"
+  make $IPXE_BUILD_OPTS bin-i386-efi/ipxe.efi
+  cp /ipxe/src/bin-i386-efi/ipxe.efi /out/ipxe.efi32
+  
+  cd /ipxe/src
+  echo "make $IPXE_BUILD_OPTS bin-x86_64-efi/ipxe.efi"
+  make $IPXE_BUILD_OPTS bin-x86_64-efi/ipxe.efi
+  cp /ipxe/src/bin-x86_64-efi/ipxe.efi /out/ipxe.efi64
+}
+
+function main {
+  ipxe_clone
+  ipxe_patch
+  ipxe_build
+}
+
+main 2>&1 |tee /out/build.log
