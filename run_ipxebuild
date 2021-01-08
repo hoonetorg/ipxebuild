@@ -8,6 +8,9 @@ echo "NAME_APP: \"$NAME_APP\""
 PROJECT="$1"
 [ -z "$PROJECT" ] && export PROJECT="default"
 
+MULTIBUILD="$2"
+
+
 podman rm -if ipxebuild-running-${PROJECT}
 
 echo "starting new ipxebuild-running-${PROJECT}"
@@ -16,6 +19,7 @@ if [ -z "$IPXE_CFG_DIR" ]; then
     if [ "$PROJECT" == "default" ]; then
       export IPXE_CFG_DIR=${PATH_SCRIPT}/cfg_orig
     else
+      #export IPXE_CFG_DIR=/srv/containers/prj/${PROJECT}/${NAME_APP}/cfg/$dir
       export IPXE_CFG_DIR=/srv/containers/prj/${PROJECT}/${NAME_APP}/cfg
     fi  
 fi
